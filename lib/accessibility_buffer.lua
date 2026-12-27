@@ -261,6 +261,18 @@ function AccessibilityBuffer:getStringAt(location)
   )
 end
 
+function AccessibilityBuffer:getFontAt(location)
+  local styledText = self:getCurrentElement():parameterizedAttributeValue(
+    'AXAttributedStringForRange',
+    { location = location, length = 1 }
+  )
+  if not styledText then return nil end
+
+  local run = styledText:asTable()[2]
+
+  return run and run.attributes and run.attributes.AXFont
+end
+
 function AccessibilityBuffer:getBoundsAt(location)
   return self:getCurrentElement():parameterizedAttributeValue(
     'AXBoundsForRange',
