@@ -106,4 +106,36 @@ describe("BlockCursor", function()
       assert.are.equals(nil, getBounds("abc\ndef\ngh", 3, visibleRange))
     end)
   end)
+
+  describe("#_getTextColor()", function()
+    local function getWhite(red, green, blue)
+      local rgb = { red = red, green = green, blue = blue, alpha = 1 }
+
+      return BlockCursor:_getTextColor(rgb).white
+    end
+
+    it("is dark on a light color", function()
+      assert.are.equals(0.05, getWhite(1, 1, 1))
+      assert.are.equals(0.05, getWhite(0.25, 0.97, 0.69))
+      assert.are.equals(0.05, getWhite(0, 1, 0))
+    end)
+
+    it("is white on a dark color", function()
+      assert.are.equals(1, getWhite(0, 0, 0))
+      assert.are.equals(1, getWhite(1, 0, 0))
+      assert.are.equals(1, getWhite(0, 0, 1))
+    end)
+  end)
+
+  describe("#_getLeftEdge()", function()
+    it("covers the caret to the left of the character", function()
+      assert.are.equals(9, BlockCursor:_getLeftEdge(10))
+    end)
+
+    it("rounds down to a whole pixel on a Retina screen", function()
+      assert.are.equals(9, BlockCursor:_getLeftEdge(10.4))
+      assert.are.equals(9.5, BlockCursor:_getLeftEdge(10.5))
+      assert.are.equals(9.5, BlockCursor:_getLeftEdge(10.9))
+    end)
+  end)
 end)
