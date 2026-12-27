@@ -109,6 +109,14 @@ local function pressKeys(keystrokes, onPressed)
   press(1)
 end
 
+-- TextEdit adds a change to the previous undo step until the user moves the
+-- caret, and then `u` brings back the text of an earlier case.
+local function startUndoStep(field, onStarted)
+  field:setAttributeValue("AXSelectedTextRange", { location = 0, length = 0 })
+  hs.eventtap.keyStroke({}, "right", 10000)
+  after(secondsBeforeKeys, onStarted)
+end
+
 local function runCase(index)
   local case = cases[index]
   if not case then return finish("ok") end
@@ -141,15 +149,11 @@ local function runCase(index)
   if not vim:isMode("insert") then vim:exit() end
 
   field:setAttributeValue("AXValue", case.text)
-  field:setAttributeValue("AXSelectedTextRange", {
-    location = case.start,
-    length = 0
-  })
 
   hs.pasteboard.clearContents()
   if case.clipboard then hs.pasteboard.setContents(case.clipboard) end
 
-  after(secondsBeforeKeys, function()
+  local function pressCaseKeys()
     local before = readState(field)
     local isClipboardReady = not case.clipboard or
       hs.pasteboard.getContents() == case.clipboard
@@ -164,6 +168,15 @@ local function runCase(index)
       local actual = readState(field)
       report(state.isEqual(actual, case.expected) and "PASS" or "FAIL", actual)
     end)
+  end
+
+  startUndoStep(field, function()
+    field:setAttributeValue("AXSelectedTextRange", {
+      location = case.start,
+      length = 0
+    })
+
+    after(secondsBeforeKeys, pressCaseKeys)
   end)
 end
 
