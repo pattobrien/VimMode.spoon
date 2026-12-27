@@ -151,7 +151,12 @@ local function runCase(index)
 
   after(secondsBeforeKeys, function()
     local before = readState(field)
-    if not state.isEqual(before, start) then return report("ERROR", before) end
+    local isClipboardReady = not case.clipboard or
+      hs.pasteboard.getContents() == case.clipboard
+
+    if not state.isEqual(before, start) or not isClipboardReady then
+      return report("ERROR", before)
+    end
 
     pressKeys(keys.parse(case.keys, enterHotKey), function()
       if not getField() then return finish("aborted: lost the focus") end
