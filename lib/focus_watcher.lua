@@ -11,12 +11,21 @@ local function createApplicationWatcher(application, vim)
   local creator = function ()
     if registeredPids[pid] then return end
 
+    local axApplication = ax.applicationElement(application)
+    local focusedElement = axApplication:attributeValue("AXFocusedUIElement")
+
     observer = ax.observer.new(application:pid())
 
     observer
-      :callback(function() vim:exit() end)
+      :callback(function(_, element)
+        -- TextEdit repeats this for the same field after an undo or a paste
+        if element == focusedElement then return end
+
+        focusedElement = element
+        vim:exit()
+      end)
       :addWatcher(
-        ax.applicationElement(application),
+        axApplication,
         "AXFocusedUIElementChanged"
       )
       :start()
