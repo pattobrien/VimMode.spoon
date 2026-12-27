@@ -160,6 +160,11 @@ function Buffer:nextChar()
   return self:charAt(location + 1)
 end
 
+function Buffer:isAtLineBeginning()
+  local prevChar = self:prevChar()
+  return prevChar == nil or prevChar == "\n"
+end
+
 -- 1 indexed
 -- clamps the position to the end of the line in case the column is
 -- out of bounds.

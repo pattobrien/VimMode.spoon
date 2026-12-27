@@ -281,6 +281,7 @@ end
 
 function VimMode:enter()
   if self.enabled then
+    if self:isMode('insert') then self:moveCaretLeftInLine() end
     self:collapseSelection()
 
     hs.timer.doAfter(3 / 1000, function()
@@ -343,6 +344,18 @@ function VimMode:collapseSelection()
       strategy:setSelection(selection.location, 0)
     end
   end
+end
+
+-- Vim moves the cursor one character left when it leaves insert mode, unless
+-- it's already at the beginning of the line.
+function VimMode:moveCaretLeftInLine()
+  local buffer = AccessibilityBuffer:new(self)
+  if not buffer:isValid() then return end
+
+  local selection = buffer:getSelectionRange()
+  if selection:isSelected() or buffer:isAtLineBeginning() then return end
+
+  buffer:setSelectionRange(selection.location - 1, 0)
 end
 
 function VimMode:pushDigitTo(type, digit)

@@ -91,6 +91,29 @@ describe("Buffer", function()
     end)
   end)
 
+  describe("#isAtLineBeginning", function()
+    local function isAtLineBeginning(value, location)
+      return Buffer:createNew(value, location):isAtLineBeginning()
+    end
+
+    it("is true at the start of the buffer", function()
+      assert.is_true(isAtLineBeginning("haha\nwhat", 0))
+      assert.is_true(isAtLineBeginning("", 0))
+    end)
+
+    it("is true right after a newline", function()
+      assert.is_true(isAtLineBeginning("haha\nwhat", 5))
+      assert.is_true(isAtLineBeginning("haha\n\nwhat", 5))
+      assert.is_true(isAtLineBeginning("haha\n", 5))
+    end)
+
+    it("is false inside and at the end of a line", function()
+      assert.is_false(isAtLineBeginning("haha\nwhat", 1))
+      assert.is_false(isAtLineBeginning("haha\nwhat", 4))
+      assert.is_false(isAtLineBeginning("haha\nwhat", 9))
+    end)
+  end)
+
   describe("#getContentsAfterSelection()", function()
     it("returns the text in front of the cursor", function()
       local buffer = Buffer:new()
