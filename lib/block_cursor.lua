@@ -51,30 +51,53 @@ function BlockCursor:hide()
   self.redrawTimer:stop()
 end
 
+-- Get the { h, w, x, y } box that the cursor should cover, or `nil` if there is
+-- nowhere to draw it.
+function BlockCursor:_getBounds(buffer)
+  local location = buffer:getSelectionRange().location
+  local char = buffer:getStringAt(location)
+  local prevChar = buffer:getStringAt(location - 1)
+
+  local isEndOfLine = char == nil or char == "\n"
+
+  -- There is no character to cover at the end of a line, so draw a cell the
+  -- size of the previous character to the right of it.
+  if isEndOfLine and prevChar and prevChar ~= "\n" then
+    if not buffer:isVisibleAt(location - 1) then return nil end
+
+    local bounds = buffer:getBoundsAt(location - 1)
+    if not bounds then return nil end
+
+    return {
+      x = bounds.x + bounds.w,
+      y = bounds.y,
+      h = bounds.h,
+      w = bounds.w,
+    }
+  end
+
+  -- We don't want to draw the cursor if it's scrolled out of view, or on an
+  -- empty last line
+  if not buffer:isVisibleAt(location) then return nil end
+
+  local bounds = buffer:getBoundsAt(location)
+  if not bounds then return nil end
+
+  -- A newline is as wide as the rest of its line.
+  if char == "\n" then
+    bounds.w = math.min(bounds.w, bounds.h / 2)
+  end
+
+  return bounds
+end
+
 -- Renders a single frame. Returns `true` if successful.
 function BlockCursor:_renderFrame()
   local buffer = AccessibilityBuffer:new(self.vim)
   if not buffer:isValid() then return false end
 
-  local currentElement = buffer:getCurrentElement()
-
-  -- We don't want to draw the cursor if we're at the end of the textbox (or
-  -- past the end!)
-  if buffer:isAtLastVisibleCharacter() then return false end
-
-  -- Get the range for the next character after the blinking cursor
-  local range = buffer:getSelectionRange()
-  local caretRange = {
-    location = range.location,
-    length = 1,
-  }
-
-  -- Get the { h, w, x, y } bounding box for the next character's range so we
-  -- can draw over it.
-  local bounds = currentElement:parameterizedAttributeValue(
-    "AXBoundsForRange",
-    caretRange
-  )
+  local bounds = self:_getBounds(buffer)
+  if not bounds then return false end
 
   -- chrome doesn't have good support for AXBoundsForRange and returns a 0-sized
   -- bounds:

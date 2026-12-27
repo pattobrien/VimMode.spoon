@@ -241,19 +241,31 @@ function AccessibilityBuffer:visibleLineRange()
   }
 end
 
-function AccessibilityBuffer:isAtLastVisibleCharacter()
+function AccessibilityBuffer:isVisibleAt(location)
   local visibleRange = self
     :getCurrentElement()
     :attributeValue("AXVisibleCharacterRange")
 
-  if not visibleRange then return false end
+  if not visibleRange then return true end
 
-  local selection = self:getSelectionRange()
-  if not selection then return false end
+  return location >= visibleRange.location and
+    location < visibleRange.location + visibleRange.length
+end
 
-  local lastVisibleIndex = visibleRange.length + visibleRange.location
+function AccessibilityBuffer:getStringAt(location)
+  if location < 0 then return nil end
 
-  return lastVisibleIndex <= selection.location
+  return self:getCurrentElement():parameterizedAttributeValue(
+    'AXStringForRange',
+    { location = location, length = 1 }
+  )
+end
+
+function AccessibilityBuffer:getBoundsAt(location)
+  return self:getCurrentElement():parameterizedAttributeValue(
+    'AXBoundsForRange',
+    { location = location, length = 1 }
+  )
 end
 
 function AccessibilityBuffer.getCurrentApplication()
