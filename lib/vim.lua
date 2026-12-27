@@ -281,6 +281,7 @@ end
 
 function VimMode:enter()
   if self.enabled then
+    if self:isMode('insert') then self:moveCaretLeftInLine() end
     self:collapseSelection()
 
     hs.timer.doAfter(3 / 1000, function()
@@ -343,6 +344,61 @@ function VimMode:collapseSelection()
       strategy:setSelection(selection.location, 0)
     end
   end
+end
+
+-- Vim moves the cursor one character left when it leaves insert mode, unless
+-- it's already at the beginning of the line.
+function VimMode:moveCaretLeftInLine()
+  local buffer = AccessibilityBuffer:new(self)
+  if not buffer:isValid() then return end
+
+  local selection = buffer:getSelectionRange()
+  if selection:isSelected() or buffer:isAtLineBeginning() then return end
+
+  buffer:setSelectionRange(selection.location - 1, 0)
+end
+
+function VimMode:pasteAfterCursor()
+  local buffer = AccessibilityBuffer:new(self)
+  local contents = hs.pasteboard.getContents() or ""
+
+  -- We don't support pasting whole lines below the current one yet. They go in
+  -- at the caret, which is the start of the line after a `yy`.
+  local isLinewise = contents:sub(-1) == "\n"
+
+  if isLinewise or not buffer:isValid() then
+    hs.eventtap.keyStroke({'cmd'}, 'v', 0)
+    return
+  end
+
+  local start = buffer:getSelectionRange().location
+  buffer:setCaretPosition(start)
+
+  if not buffer:isAtLineEnd() then start = start + 1 end
+
+  -- This can't be a right arrow, as normal mode binds that key.
+  buffer:setSelectionRange(start, 0)
+  hs.eventtap.keyStroke({'cmd'}, 'v', 0)
+
+  self:moveCaretAfterPaste(start, contents:find("\n", 1, true), 20)
+end
+
+-- Vim leaves the cursor on the last pasted character, or on the first one if
+-- the text has several lines. The app pastes in its own time, so we have to
+-- wait for the caret to move.
+function VimMode:moveCaretAfterPaste(start, isMultiline, attempts)
+  hs.timer.doAfter(10 / 1000, function()
+    local buffer = AccessibilityBuffer:new(self)
+    if not buffer:isValid() then return end
+
+    local finish = buffer:getCaretPosition()
+
+    if finish > start then
+      buffer:setSelectionRange(isMultiline and start or finish - 1, 0)
+    elseif attempts > 1 then
+      self:moveCaretAfterPaste(start, isMultiline, attempts - 1)
+    end
+  end)
 end
 
 function VimMode:pushDigitTo(type, digit)
