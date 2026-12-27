@@ -165,6 +165,11 @@ function Buffer:isAtLineBeginning()
   return prevChar == nil or prevChar == "\n"
 end
 
+function Buffer:isAtLineEnd()
+  local currentChar = self:currentChar()
+  return currentChar == "" or currentChar == "\n"
+end
+
 -- 1 indexed
 -- clamps the position to the end of the line in case the column is
 -- out of bounds.

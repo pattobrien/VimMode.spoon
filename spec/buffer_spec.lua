@@ -114,6 +114,27 @@ describe("Buffer", function()
     end)
   end)
 
+  describe("#isAtLineEnd", function()
+    local function isAtLineEnd(value, location)
+      return Buffer:createNew(value, location):isAtLineEnd()
+    end
+
+    it("is true at the end of the buffer", function()
+      assert.is_true(isAtLineEnd("haha\nwhat", 9))
+      assert.is_true(isAtLineEnd("", 0))
+    end)
+
+    it("is true right before a newline", function()
+      assert.is_true(isAtLineEnd("haha\nwhat", 4))
+      assert.is_true(isAtLineEnd("haha\n\nwhat", 5))
+    end)
+
+    it("is false on a character", function()
+      assert.is_false(isAtLineEnd("haha\nwhat", 3))
+      assert.is_false(isAtLineEnd("haha\nwhat", 5))
+    end)
+  end)
+
   describe("#getContentsAfterSelection()", function()
     it("returns the text in front of the cursor", function()
       local buffer = Buffer:new()
